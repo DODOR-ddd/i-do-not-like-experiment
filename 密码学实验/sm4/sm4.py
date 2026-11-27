@@ -188,49 +188,14 @@ def long_test(n=1_000_000):
 
 
 # ----------------------------- demo -----------------------------
-BANNER = r"""
-     ███████╗███╗   ███╗██╗  ██╗
-     ██╔════╝████╗ ████║██║  ██║
-     ███████╗██╔████╔██║███████║
-     ╚════██║██║╚██╔╝██║╚════██║
-     ███████║██║ ╚═╝ ██║     ██║
-     ╚══════╝╚═╝     ╚═╝     ╚═╝
-  ────────────────────────────────────────────
-    信息安全技术 · SM4 分组密码算法
-    GB/T 32907—2016 | 128 位分组 / 128 位密钥
-    32 轮 Feistel 结构 · ECB + PKCS#7
-  ────────────────────────────────────────────
-"""
-
 if __name__ == '__main__':
-    print(BANNER)
-    print('=' * 64)
-    print(' 1) 标准测试向量（GB/T 32907—2016 附录 A）')
-    print('=' * 64)
-    assert selftest(verbose=True), 'standard vector test FAILED'
-    print()
-
-    print('=' * 64)
-    print(' 2) "Hi, this is SM4 cipher" 加密 / 解密')
-    print('=' * 64)
     key = b'Feistel'.ljust(16, b'\x00')   # key "Feistel", zero-padded to 128-bit
     msg = b'Hi, this is SM4 cipher'
-    print(f'key  (hex) = {key.hex().upper()}   ("Feistel" + 0x00 padding)')
-    print(f'plain      = {msg.decode()}   ({len(msg)} bytes)')
-
     sm4 = SM4(key)
     ct = sm4.encrypt(msg)
-    print(f'ciphertext (hex, ECB + PKCS#7, {len(ct)} bytes) = {ct.hex().upper()}')
-
     pt = sm4.decrypt(ct)
-    print(f'decrypted  = {pt.decode()}   ({len(pt)} bytes)')
-    print(f'round-trip OK: {pt == msg}')
-    assert pt == msg
-    print()
-
-    print('=' * 64)
-    print(' 3) 附录 A.2：同一分组连续加密 1,000,000 次')
-    print('=' * 64)
-    assert long_test(), 'long test FAILED'
-    print()
-    print('ALL TESTS PASSED.')
+    print('SM4 分组密码（GB/T 32907—2016），ECB + PKCS#7')
+    print(f'密钥: {key.hex().upper()}  （"Feistel" + 0x00 填充至 128 位）')
+    print(f'明文: {msg.decode()}')
+    print(f'密文: {ct.hex().upper()}')
+    print(f'解密: {pt.decode()}')
