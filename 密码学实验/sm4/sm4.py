@@ -188,15 +188,30 @@ def long_test(n=1_000_000):
 
 
 # ----------------------------- demo -----------------------------
+BANNER = r"""
+     ███████╗███╗   ███╗██╗  ██╗
+     ██╔════╝████╗ ████║██║  ██║
+     ███████╗██╔████╔██║███████║
+     ╚════██║██║╚██╔╝██║╚════██║
+     ███████║██║ ╚═╝ ██║     ██║
+     ╚══════╝╚═╝     ╚═╝     ╚═╝
+  ────────────────────────────────────────────
+    信息安全技术 · SM4 分组密码算法
+    GB/T 32907—2016 | 128 位分组 / 128 位密钥
+    32 轮 Feistel 结构 · ECB + PKCS#7
+  ────────────────────────────────────────────
+"""
+
 if __name__ == '__main__':
+    print(BANNER)
     print('=' * 64)
-    print(' 1) Standard test vectors (GB/T 32907-2016 Appendix A)')
+    print(' 1) 标准测试向量（GB/T 32907—2016 附录 A）')
     print('=' * 64)
     assert selftest(verbose=True), 'standard vector test FAILED'
     print()
 
     print('=' * 64)
-    print(' 2) Encrypt / decrypt "Hi, this is SM4 cipher"')
+    print(' 2) "Hi, this is SM4 cipher" 加密 / 解密')
     print('=' * 64)
     key = b'Feistel'.ljust(16, b'\x00')   # key "Feistel", zero-padded to 128-bit
     msg = b'Hi, this is SM4 cipher'
@@ -214,7 +229,7 @@ if __name__ == '__main__':
     print()
 
     print('=' * 64)
-    print(' 3) Appendix A.2: 1,000,000 repeated encryptions')
+    print(' 3) 附录 A.2：同一分组连续加密 1,000,000 次')
     print('=' * 64)
     assert long_test(), 'long test FAILED'
     print()
