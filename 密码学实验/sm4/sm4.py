@@ -223,8 +223,11 @@ if __name__ == '__main__':
         key_s = input('请输入密钥（32 位 hex 或 ASCII，回车默认 Feistel）: ').strip() or 'Feistel'
     else:                                   # piped stdin: line1 = key, line2 = data
         key_s = (sys.stdin.readline() or '').strip() or 'Feistel'
-    key = parse_key(key_s)
-    sm4 = SM4(key)
+    try:
+        key = parse_key(key_s)
+        sm4 = SM4(key)
+    except ValueError as e:
+        ap.error(f'密钥无效：{e}（应为 32 位 hex，或不超过 16 字节的 ASCII/UTF-8 字符串）')
 
     if mode == 'enc':
         # ---- plaintext: arg > interactive input > piped line ----
