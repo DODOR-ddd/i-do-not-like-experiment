@@ -15,6 +15,7 @@ SM4 block cipher, implemented strictly per GB/T 32907-2016.
 """
 
 import struct
+import sys
 
 M32 = 0xFFFFFFFF
 
@@ -188,14 +189,49 @@ def long_test(n=1_000_000):
 
 
 # ----------------------------- demo -----------------------------
+def parse_key(s):
+    """Accept a 32-hex-digit key, or ASCII padded with 0x00 to 128 bits."""
+    s = s.strip()
+    if len(s) == 32 and all(c in '0123456789abcdefABCDEF' for c in s):
+        return bytes.fromhex(s)
+    raw = s.encode('utf-8')
+    if len(raw) > 16:
+        raise ValueError('ASCII 密钥超过 16 字节')
+    return raw.ljust(16, b'\x00')
+
+
 if __name__ == '__main__':
-    key = b'Feistel'.ljust(16, b'\x00')   # key "Feistel", zero-padded to 128-bit
-    msg = b'Hi, this is SM4 cipher'
+    import argparse
+    ap = argparse.ArgumentParser(
+        description='SM4 分组密码（GB/T 32907—2016），ECB + PKCS#7。'
+                    '不带参数运行则交互输入密钥与明文。')
+    ap.add_argument('-k', '--key', help='密钥：32 位 hex，或 ASCII（不足 16 字节补 0x00）')
+    ap.add_argument('-m', '--message', help='待加密的明文字符串')
+    args = ap.parse_args()
+    interactive = sys.stdin.isatty()
+
+    if args.key:
+        key_s = args.key
+    elif interactive:
+        key_s = input('请输入密钥（32 位 hex 或 ASCII，回车默认 Feistel）: ').strip() or 'Feistel'
+    else:                                   # piped stdin: line1 = key, line2 = message
+        key_s = (sys.stdin.readline() or '').strip() or 'Feistel'
+
+    if args.message is not None:
+        msg_s = args.message
+    elif interactive:
+        msg_s = input('请输入明文（回车默认 "Hi, this is SM4 cipher"）: ')
+    else:
+        msg_s = (sys.stdin.readline() or '').strip() or 'Hi, this is SM4 cipher'
+
+    key = parse_key(key_s)
+    msg = (msg_s or 'Hi, this is SM4 cipher').encode('utf-8')
+
     sm4 = SM4(key)
     ct = sm4.encrypt(msg)
     pt = sm4.decrypt(ct)
     print('SM4 分组密码（GB/T 32907—2016），ECB + PKCS#7')
-    print(f'密钥: {key.hex().upper()}  （"Feistel" + 0x00 填充至 128 位）')
-    print(f'明文: {msg.decode()}')
+    print(f'密钥: {key.hex().upper()}')
+    print(f'明文: {msg.decode("utf-8")}')
     print(f'密文: {ct.hex().upper()}')
-    print(f'解密: {pt.decode()}')
+    print(f'解密: {pt.decode("utf-8")}')
