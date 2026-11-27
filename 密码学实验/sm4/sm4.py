@@ -204,34 +204,57 @@ if __name__ == '__main__':
     import argparse
     ap = argparse.ArgumentParser(
         description='SM4 分组密码（GB/T 32907—2016），ECB + PKCS#7。'
-                    '不带参数运行则交互输入密钥与明文。')
+                    '加密/解密两种模式：enc 加密、dec 解密（缺省 enc）。'
+                    '密钥/数据可用参数给出，或在交互/管道模式下输入。')
+    ap.add_argument('mode', nargs='?', default='enc',
+                    choices=['enc', 'dec', 'encrypt', 'decrypt', '加密', '解密'],
+                    help='enc/encrypt/加密 或 dec/decrypt/解密（缺省 enc）')
     ap.add_argument('-k', '--key', help='密钥：32 位 hex，或 ASCII（不足 16 字节补 0x00）')
-    ap.add_argument('-m', '--message', help='待加密的明文字符串')
+    ap.add_argument('-t', '--text', help='[enc] 待加密的明文字符串')
+    ap.add_argument('-c', '--ciphertext', help='[dec] 待解密的密文（hex）')
     args = ap.parse_args()
+    mode = 'dec' if args.mode.startswith(('d', '解')) else 'enc'
     interactive = sys.stdin.isatty()
 
+    # ---- key: arg > interactive input > piped line (default "Feistel") ----
     if args.key:
         key_s = args.key
     elif interactive:
         key_s = input('请输入密钥（32 位 hex 或 ASCII，回车默认 Feistel）: ').strip() or 'Feistel'
-    else:                                   # piped stdin: line1 = key, line2 = message
+    else:                                   # piped stdin: line1 = key, line2 = data
         key_s = (sys.stdin.readline() or '').strip() or 'Feistel'
-
-    if args.message is not None:
-        msg_s = args.message
-    elif interactive:
-        msg_s = input('请输入明文（回车默认 "Hi, this is SM4 cipher"）: ')
-    else:
-        msg_s = (sys.stdin.readline() or '').strip() or 'Hi, this is SM4 cipher'
-
     key = parse_key(key_s)
-    msg = (msg_s or 'Hi, this is SM4 cipher').encode('utf-8')
-
     sm4 = SM4(key)
-    ct = sm4.encrypt(msg)
-    pt = sm4.decrypt(ct)
-    print('SM4 分组密码（GB/T 32907—2016），ECB + PKCS#7')
-    print(f'密钥: {key.hex().upper()}')
-    print(f'明文: {msg.decode("utf-8")}')
-    print(f'密文: {ct.hex().upper()}')
-    print(f'解密: {pt.decode("utf-8")}')
+
+    if mode == 'enc':
+        # ---- plaintext: arg > interactive input > piped line ----
+        if args.text is not None:
+            msg_s = args.text
+        elif interactive:
+            msg_s = input('请输入明文（回车默认 "Hi, this is SM4 cipher"）: ')
+        else:
+            msg_s = (sys.stdin.readline() or '').strip() or 'Hi, this is SM4 cipher'
+        msg = (msg_s or 'Hi, this is SM4 cipher').encode('utf-8')
+        ct = sm4.encrypt(msg)
+        print('SM4 加密（GB/T 32907—2016），ECB + PKCS#7')
+        print(f'密钥: {key.hex().upper()}')
+        print(f'明文: {msg.decode("utf-8")}')
+        print(f'密文: {ct.hex().upper()}')
+    else:
+        # ---- ciphertext: arg > interactive input > piped line ----
+        if args.ciphertext:
+            ct_s = args.ciphertext
+        elif interactive:
+            ct_s = input('请输入密文（hex）: ').strip()
+        else:
+            ct_s = (sys.stdin.readline() or '').strip()
+        if not ct_s:
+            ap.error('dec 模式需要提供密文（-c 或输入）')
+        try:
+            pt = sm4.decrypt(bytes.fromhex(ct_s))
+            print('SM4 解密（GB/T 32907—2016），ECB + PKCS#7')
+            print(f'密钥: {key.hex().upper()}')
+            print(f'密文: {ct_s.upper()}')
+            print(f'明文: {pt.decode("utf-8")}')
+        except ValueError as e:
+            ap.error(f'解密失败：{e}（密钥错误或密文损坏/长度非 16 字节倍数？）')
